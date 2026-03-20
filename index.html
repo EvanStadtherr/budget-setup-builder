@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Budget Setup Builder</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* =============================================
+       CSS VARIABLES — edit palette here
+    ============================================= */
+    :root {
+      --bg:          #0a0b0f;
+      --surface:     #12141a;
+      --surface2:    #1a1d26;
+      --border:      #2a2d3a;
+      --accent:      #00f0ff;
+      --accent2:     #ff3cac;
+      --accent3:     #7b2fff;
+      --text:        #e8eaf0;
+      --text-dim:    #6b7280;
+      --card-glow:   0 0 30px rgba(0,240,255,0.06);
+      --radius:      12px;
+      --radius-lg:   20px;
+      --font-display: 'Orbitron', monospace;
+      --font-body:    'Rajdhani', sans-serif;
+    }
+
+    /* =============================================
+       RESET & BASE
+    ============================================= */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Animated grid background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,240,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,240,255,0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Ambient glow blobs */
+    body::after {
+      content: '';
+      position: fixed;
+      width: 600px; height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(123,47,255,0.08) 0%, transparent 70%);
+      top: -200px; right: -200px;
+      pointer-events: none;
+      z-index: 0;
+      animation: blobDrift 12s ease-in-out infinite alternate;
+    }
+
+    @keyframes blobDrift {
+      to { transform: translate(-60px, 80px) scale(1.1); }
+    }
+
+    /* =============================================
+       LAYOUT
+    ============================================= */
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 20px 80px;
+    }
+
+    /* =============================================
+       HEADER
+    ============================================= */
+    header {
+      text-align: center;
+      padding: 72px 20px 56px;
+    }
+
+    .logo-tag {
+      display: inline-block;
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 4px;
+      color: var(--accent);
+      border: 1px solid rgba(0,240,255,0.3);
+      padding: 5px 14px;
+      border-radius: 100px;
+      margin-bottom: 24px;
+      animation: fadeDown 0.6s ease both;
+    }
+
+    h1 {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 6vw, 3.8rem);
+      font-weight: 900;
+      line-height: 1.1;
+      letter-spacing: -1px;
+      animation: fadeDown 0.6s ease 0.1s both;
+    }
+
+    h1 span {
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent3) 60%, var(--accent2) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      margin-top: 16px;
+      font-size: 1.15rem;
+      color: var(--text-dim);
+      font-weight: 400;
+      animation: fadeDown 0.6s ease 0.2s both;
+    }
+
+    /* =============================================
+       INPUT SECTION
+    ============================================= */
+    .input-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 36px 40px;
+      margin-bottom: 32px;
+      animation: fadeUp 0.7s ease 0.3s both;
+      box-shadow: var(--card-glow);
+    }
+
+    .input-label {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 3px;
+      color: var(--accent);
+      margin-bottom: 14px;
+    }
+
+    .budget-row {
+      display: flex;
+      gap: 14px;
+      align-items: stretch;
+      flex-wrap: wrap;
+    }
+
+    .budget-input-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .budget-input-wrap .dollar {
+      position: absolute;
+      left: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      color: var(--accent);
+      pointer-events: none;
+    }
+
+    #budgetInput {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px 16px 40px;
+      font-family: var(--font-display);
+      font-size: 1.4rem;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+
+    #budgetInput:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0,240,255,0.12);
+    }
+
+    #budgetInput::placeholder { color: var(--text-dim); }
+
+    /* Quick budget chips */
+    .chips {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    .chip {
+      padding: 7px 18px;
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      font-family: var(--font-display);
+      font-size: 12px;
+      color: var(--text-dim);
+      cursor: pointer;
+      background: transparent;
+      transition: all 0.2s;
+    }
+
+    .chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(0,240,255,0.06);
+    }
+
+    .chip.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(0,240,255,0.1);
+    }
+
+    /* =============================================
+       SETUP TYPE SELECTOR (step 2)
+    ============================================= */
+    #setupTypeSection {
+      display: none;
+      animation: fadeUp 0.5s ease both;
+      margin-bottom: 32px;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 3px;
+      color: var(--accent);
+      margin-bottom: 18px;
+    }
+
+    .type-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+    }
+
+    .type-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 18px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.25s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .type-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 0.25s;
+    }
+
+    .type-card:nth-child(1)::before { background: linear-gradient(135deg, rgba(0,240,255,0.08), transparent); }
+    .type-card:nth-child(2)::before { background: linear-gradient(135deg, rgba(255,60,172,0.08), transparent); }
+    .type-card:nth-child(3)::before { background: linear-gradient(135deg, rgba(123,47,255,0.08), transparent); }
+    .type-card:nth-child(4)::before { background: linear-gradient(135deg, rgba(0,255,128,0.08), transparent); }
+
+    .type-card:hover, .type-card.selected {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(0,240,255,0.1);
+    }
+
+    .type-card:hover::before, .type-card.selected::before { opacity: 1; }
+
+    .type-card .type-icon { font-size: 2rem; margin-bottom: 10px; }
+
+    .type-card .type-name {
+      font-family: var(--font-display);
+      font-size: 13px;
+      color: var(--text);
+      letter-spacing: 1px;
+    }
+
+    .type-card .type-desc {
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-top: 6px;
+    }
+
+    /* =============================================
+       BUILD BUTTON
+    ============================================= */
+    #buildBtn {
+      width: 100%;
+      padding: 18px 32px;
+      background: linear-gradient(135deg, var(--accent3), var(--accent));
+      border: none;
+      border-radius: var(--radius);
+      font-family: var(--font-display);
+      font-size: 14px;
+      letter-spacing: 3px;
+      color: #fff;
+      cursor: pointer;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #buildBtn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    #buildBtn:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(0,240,255,0.25); }
+    #buildBtn:hover::before { opacity: 1; }
+    #buildBtn:active { transform: translateY(0); }
+    #buildBtn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    /* =============================================
+       LOADER
+    ============================================= */
+    #loader {
+      display: none;
+      text-align: center;
+      padding: 60px 20px;
+      animation: fadeIn 0.4s ease both;
+    }
+
+    .loader-ring {
+      width: 64px; height: 64px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-right-color: var(--accent3);
+      border-radius: 50%;
+      margin: 0 auto 24px;
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loader-text {
+      font-family: var(--font-display);
+      font-size: 13px;
+      letter-spacing: 3px;
+      color: var(--text-dim);
+    }
+
+    .loader-dots::after {
+      content: '';
+      animation: dots 1.5s steps(3, end) infinite;
+    }
+
+    @keyframes dots {
+      0%   { content: ''; }
+      33%  { content: '.'; }
+      66%  { content: '..'; }
+      100% { content: '...'; }
+    }
+
+    /* =============================================
+       RESULTS SECTION
+    ============================================= */
+    #results {
+      display: none;
+      animation: fadeUp 0.6s ease both;
+    }
+
+    .results-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .results-title {
+      font-family: var(--font-display);
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+
+    .results-title span { color: var(--accent); }
+
+    .total-badge {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 8px 20px;
+      font-family: var(--font-display);
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .total-badge strong { color: var(--accent2); }
+
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 18px;
+    }
+
+    /* =============================================
+       PRODUCT CARD
+    ============================================= */
+    .product-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: cardIn 0.5s ease forwards;
+    }
+
+    .product-card::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent3), var(--accent));
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .product-card:hover {
+      border-color: rgba(0,240,255,0.3);
+      box-shadow: 0 12px 40px rgba(0,240,255,0.08);
+      transform: translateY(-3px);
+    }
+
+    .product-card:hover::after { opacity: 1; }
+
+    @keyframes cardIn {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card-category {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-display);
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--accent);
+      background: rgba(0,240,255,0.08);
+      border: 1px solid rgba(0,240,255,0.15);
+      padding: 4px 12px;
+      border-radius: 100px;
+      margin-bottom: 16px;
+    }
+
+    .card-category .cat-icon { font-size: 14px; }
+
+    .card-name {
+      font-family: var(--font-display);
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      line-height: 1.3;
+    }
+
+    .card-desc {
+      font-size: 14px;
+      color: var(--text-dim);
+      margin-bottom: 20px;
+      line-height: 1.6;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: auto;
+    }
+
+    .price-tag {
+      font-family: var(--font-display);
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--accent2);
+    }
+
+    .amazon-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 18px;
+      background: linear-gradient(135deg, #ff9900, #ff6600);
+      border: none;
+      border-radius: 8px;
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      color: #000;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .amazon-btn:hover {
+      transform: scale(1.04);
+      box-shadow: 0 6px 20px rgba(255,153,0,0.35);
+    }
+
+    .amazon-icon { font-size: 14px; }
+
+    /* =============================================
+       RESET BUTTON
+    ============================================= */
+    #resetBtn {
+      display: none;
+      margin: 36px auto 0;
+      padding: 14px 36px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-family: var(--font-display);
+      font-size: 12px;
+      letter-spacing: 2px;
+      color: var(--text-dim);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    #resetBtn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(0,240,255,0.05);
+    }
+
+    /* =============================================
+       ANIMATIONS
+    ============================================= */
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    /* =============================================
+       RESPONSIVE
+    ============================================= */
+    @media (max-width: 600px) {
+      .input-card { padding: 24px 20px; }
+      .budget-row { flex-direction: column; }
+      .products-grid { grid-template-columns: 1fr; }
+      h1 { font-size: 1.8rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-tag">⚡ GEAR CONFIGURATOR</div>
+    <h1>Budget <span>Setup</span> Builder</h1>
+    <p class="subtitle">Enter your budget. We'll build your perfect desk setup.</p>
+  </header>
+
+  <!-- INPUT CARD -->
+  <div class="input-card">
+    <label class="input-label" for="budgetInput">YOUR BUDGET (USD)</label>
+    <div class="budget-row">
+      <div class="budget-input-wrap">
+        <span class="dollar">$</span>
+        <input type="number" id="budgetInput" placeholder="500" min="50" max="10000" />
+      </div>
+    </div>
+    <div class="chips">
+      <button class="chip" data-value="200">$200</button>
+      <button class="chip" data-value="300">$300</button>
+      <button class="chip" data-value="500">$500</button>
+      <button class="chip" data-value="750">$750</button>
+      <button class="chip" data-value="1000">$1,000</button>
+      <button class="chip" data-value="1500">$1,500</button>
+    </div>
+  </div>
+
+  <!-- SETUP TYPE SELECTOR -->
+  <div id="setupTypeSection">
+    <p class="section-title">CHOOSE YOUR SETUP TYPE</p>
+    <div class="type-grid">
+      <div class="type-card" data-type="gaming">
+        <div class="type-icon">🎮</div>
+        <div class="type-name">GAMING</div>
+        <div class="type-desc">High-perf peripherals built for winning</div>
+      </div>
+      <div class="type-card" data-type="streaming">
+        <div class="type-icon">🎙️</div>
+        <div class="type-name">STREAMING</div>
+        <div class="type-desc">Look pro on-camera & sound clear</div>
+      </div>
+      <div class="type-card" data-type="workfromhome">
+        <div class="type-icon">💼</div>
+        <div class="type-name">WORK FROM HOME</div>
+        <div class="type-desc">Productive, ergonomic & clean</div>
+      </div>
+      <div class="type-card" data-type="aesthetic">
+        <div class="type-icon">✨</div>
+        <div class="type-name">AESTHETIC</div>
+        <div class="type-desc">Vibes-first, cozy & on-brand</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BUILD BUTTON -->
+  <button id="buildBtn" style="margin-top: 20px;">BUILD MY SETUP</button>
+
+  <!-- LOADER -->
+  <div id="loader">
+    <div class="loader-ring"></div>
+    <p class="loader-text">BUILDING YOUR SETUP<span class="loader-dots"></span></p>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results">
+    <div class="results-header">
+      <div class="results-title">Your <span>Recommended</span> Setup</div>
+      <div class="total-badge">Est. Total: <strong id="totalPrice">—</strong></div>
+    </div>
+    <div class="products-grid" id="productsGrid"></div>
+  </div>
+
+  <!-- RESET BUTTON -->
+  <button id="resetBtn" style="display:none">↩ START OVER</button>
+
+</div>
+
+<!-- =============================================
+     JAVASCRIPT
+============================================= -->
+<script>
+  // ─── DATA ────────────────────────────────────────────────────────────────────
+  const SETUPS = {
+    gaming: {
+      low: [  // ~$200-$400
+        { cat: "⌨️", category: "KEYBOARD", name: "Redragon K552 TKL", desc: "Compact tenkeyless mechanical keyboard with tactile blue switches. Perfect starter for competitive gaming.", price: "$35 – $45", amazon: "https://www.amazon.com/s?k=Redragon+K552+TKL+mechanical+keyboard" },
+        { cat: "🖱️", category: "MOUSE",    name: "Logitech G305 Wireless", desc: "Lightweight wireless gaming mouse with 12,000 DPI sensor and 250-hour battery. Zero lag in competitive play.", price: "$40 – $50", amazon: "https://www.amazon.com/s?k=Logitech+G305+wireless+gaming+mouse" },
+        { cat: "🎧", category: "HEADSET",  name: "HyperX Cloud Stinger", desc: "Comfortable over-ear headset with clear directional audio and noise-cancelling mic. Great value.", price: "$35 – $50", amazon: "https://www.amazon.com/s?k=HyperX+Cloud+Stinger+gaming+headset" },
+        { cat: "💡", category: "LED LIGHTS", name: "Govee LED Strip 10ft", desc: "USB-powered RGB strips with app control. Stick behind your monitor for an instant gaming ambiance.", price: "$15 – $25", amazon: "https://www.amazon.com/s?k=Govee+LED+strip+lights+gaming" },
+        { cat: "🖥️", category: "DESK ACCESSORY", name: "Large Extended Mouse Pad", desc: "Full-desk XL mousepad with stitched edges. Keeps your mouse and keyboard from sliding.", price: "$20 – $30", amazon: "https://www.amazon.com/s?k=XL+gaming+desk+mousepad+extended" },
+      ],
+      mid: [  // ~$400-$800
+        { cat: "⌨️", category: "KEYBOARD", name: "Keychron K6 Hot-Swap", desc: "75% compact layout with hot-swappable switches, RGB, and Mac/Windows support. Build quality that punches above its price.", price: "$75 – $90", amazon: "https://www.amazon.com/s?k=Keychron+K6+hot+swap+mechanical+keyboard" },
+        { cat: "🖱️", category: "MOUSE",    name: "Razer DeathAdder V3", desc: "Ergonomic wired mouse with Focus Pro 30K optical sensor. Built for long gaming sessions with zero fatigue.", price: "$65 – $80", amazon: "https://www.amazon.com/s?k=Razer+DeathAdder+V3+gaming+mouse" },
+        { cat: "🎧", category: "HEADSET",  name: "SteelSeries Arctis 5", desc: "Virtual surround sound, retractable Discord-certified mic, and ClearCast clarity. A streamer favorite.", price: "$70 – $90", amazon: "https://www.amazon.com/s?k=SteelSeries+Arctis+5+gaming+headset" },
+        { cat: "💡", category: "LED LIGHTS", name: "Govee Neon Rope Light", desc: "Flexible neon RGBIC LED rope. Bend it into shapes behind your desk or monitor for a pro studio look.", price: "$30 – $45", amazon: "https://www.amazon.com/s?k=Govee+neon+rope+light+RGBIC+desk" },
+        { cat: "🖥️", category: "DESK ACCESSORY", name: "VIVO Dual Monitor Arm", desc: "Adjustable dual arm mount clears desk clutter and lets you angle your screens perfectly.", price: "$55 – $70", amazon: "https://www.amazon.com/s?k=VIVO+dual+monitor+arm+stand" },
+      ],
+      high: [  // $800+
+        { cat: "⌨️", category: "KEYBOARD", name: "Ducky One 3 TKL", desc: "Premium TKL with PBT keycaps, RGB, and legendary build quality. A top-tier endgame keyboard.", price: "$110 – $130", amazon: "https://www.amazon.com/s?k=Ducky+One+3+TKL+mechanical+keyboard" },
+        { cat: "🖱️", category: "MOUSE",    name: "Logitech G Pro X Superlight 2", desc: "At 60g it's one of the lightest wireless gaming mice ever. Preferred by pro esports players worldwide.", price: "$140 – $160", amazon: "https://www.amazon.com/s?k=Logitech+G+Pro+X+Superlight+2" },
+        { cat: "🎧", category: "HEADSET",  name: "SteelSeries Arctis Nova Pro", desc: "Premium audiophile-grade headset with active noise cancellation, 360° spatial audio, and swappable batteries.", price: "$200 – $250", amazon: "https://www.amazon.com/s?k=SteelSeries+Arctis+Nova+Pro+Wireless" },
+        { cat: "💡", category: "LED LIGHTS", name: "Nanoleaf Shapes Hexagons", desc: "Modular LED panels you arrange in custom patterns on your wall. Full Apple HomeKit / Matter support.", price: "$80 – $120", amazon: "https://www.amazon.com/s?k=Nanoleaf+Shapes+Hexagons+starter+kit" },
+        { cat: "🖥️", category: "DESK ACCESSORY", name: "Elgato Wave Desk Mat + Hub", desc: "Premium desk mat with built-in USB-C hub to keep cables invisible and your surface clean.", price: "$80 – $100", amazon: "https://www.amazon.com/s?k=Elgato+desk+mat+USB+hub" },
+      ],
+    },
+    streaming: {
+      low: [
+        { cat: "⌨️", category: "KEYBOARD", name: "Logitech MK295 Wireless", desc: "Silent wireless keyboard that won't ruin your audio take. Clean look with a reliable connection.", price: "$40 – $55", amazon: "https://www.amazon.com/s?k=Logitech+MK295+silent+wireless+keyboard" },
+        { cat: "🖱️", category: "MOUSE",    name: "Logitech M705 Marathon", desc: "Silent, ergonomic wireless mouse with 3-year battery life. Reliable and won't distract on mic.", price: "$35 – $50", amazon: "https://www.amazon.com/s?k=Logitech+M705+Marathon+wireless+mouse" },
+        { cat: "🎧", category: "HEADSET",  name: "Audio-Technica ATH-M20x", desc: "Entry studio monitor headphones with flat response — essential for hearing your stream mix accurately.", price: "$45 – $60", amazon: "https://www.amazon.com/s?k=Audio-Technica+ATH-M20x+headphones" },
+        { cat: "💡", category: "LED LIGHTS", name: "Elgato Key Light Mini", desc: "Small but powerful 800-lumen key light. Softboxes your face on camera for a polished streaming look.", price: "$55 – $70", amazon: "https://www.amazon.com/s?k=Elgato+Key+Light+Mini+streaming" },
+        { cat: "🖥️", category: "DESK ACCESSORY", name: "Blue Compass Mic Arm", desc: "Premium broadcast-grade boom arm keeps your mic in frame and clears desk space.", price: "$60 – $80", amazon: "https://www.amazon.com/s?k=Blue+Compass+mic+boom+arm" },
+      ],
+      mid: [
+        { cat: "⌨️", category: "KEYBOARD", name: "Keychron K8 Pro", desc: "TKL wireless with silent red switches, great for on-stream typing that doesn't overpower your mic.", price: "$95 – $115", amazon: "https://www.amazon.com/s?k=Keychron+K8+Pro+wireless+keyboard" },
+        { cat: "🖱️", category: "MOUSE",    name: "Logitech MX Master 3S", desc: "Premium silent creator mouse with MagSpeed scroll and 8K DPI. A streamer and creator staple.", price: "$90 – $110", amazon: "https://www.amazon.com/s?k=Logitech+MX+Master+3S+silent+mouse" },
+        { cat: "🎧", category: "HEADSET",  name: "Sony MDR-7506", desc: "Industry-standard studio cans used in pro broadcast studios. Crystal-clear monitoring with coiled cable.", price: "$75 – $100", amazon: "https://www.amazon.com/s?k=Sony+MDR-7506+professional+headphones" },
+        { cat: "💡", category: "LED LIGHTS", name: "Elgato Key Light Air (2-pack)", desc: "Dual soft-light setup. Put one on each side to eliminate facial shadows on your stream.", price: "$130 – $160", amazon: "https://www.amazon.com/s?k=Elgato+Key+Light+Air+2+pack" },
+        { cat: "🖥️", category: "DESK ACCESSORY", name: "Elgato Stream Deck MK.2", desc: "15-key programmable stream deck to control OBS, lights, clips, alerts — one button at a time.", price: "$130 – $160", amazon: "https://www.amazon.com/s?k=Elgato+Stream+Deck+MK2" },
+      ],
+      high: [
+        { cat: "⌨️", category: "KEYBOARD", name: "Drop CTRL High-Profile", desc: "Aluminum barreled TKL with per-key RGB. Dense, thocky, and absolutely silent with dampener foam.", price: "$160 – $200", amazon: "https://www.amazon.com/s?k=Drop+CTRL+High+Profile+mechanical+keyboard" },
+        { cat: "🖱️", category: "MOUSE",    name: "Logitech MX Master 3S", desc: "The definitive creator mouse — silent clicks, 8K precision, and ergonomics for marathon sessions.", price: "$100 – $120", amazon: "https://www.amazon.com/s?k=Logitech+MX+Master+3S" },
+        { cat: "🎧", category: "HEADSET",  name: "Sennheiser HD 560S", desc: "Open-back audiophile headphones for the most accurate monitoring. Hear every layer of your mix.", price: "$160 – $200", amazon: "https://www.amazon.com/s?k=Sennheiser+HD+560S+open+back+headphones" },
+        { cat: "💡", category: "LED LIGHTS", name: "Elgato Ring Light Pro", desc: "18-inch 2800-lumen ring light on a floor stand. Professional broadcast-quality soft lighting.", price: "$200 – $250", amazon: "https://www.amazon.com/s?k=Elgato+Ring+Light+Pro+streaming" },
+        { cat: "🖥️", category: "DESK ACCESSORY", name: "Elgato Stream Deck XL", desc: "32-key macro pad with LCD keys. Control everything on stream without touching your keyboard.", price: "$200 – $250", amazon: "https://www.amazon.com/s?k=Elgato+Stream+Deck+XL" },
+      ],
+    },
+    workfromhome: {
+      low: [
+        { cat: "⌨️", category: "KEYBOARD", name: "Logitech K380 Bluetooth", desc: "Compact multi-device Bluetooth keyboard. Switch between laptop, tablet, and phone with one keystroke.", price: "$35 – $45", amazon: "https://www.amazon.com/s?k=Logitech+K380+bluetooth+keyboard" },
+        { cat: "🖱️", category: "MOUSE",    name: "Logitech M510 Wireless", desc: "Ergonomic wireless mouse with long battery life. Plug-and-play simplicity for everyday work.", price: "$25 – $40", amazon: "https://www.amazon.com/s?k=Logitech+M510+wireless+mouse" },
+        { cat: "🎧", category: "HEADSET",  name: "Jabra Evolve 20 SE", desc: "Certified for Teams and Zoom. Passive noise isolation and crystal-clear call quality for WFH pros.", price: "$50 – $70", amazon: "https://www.amazon.com/s?k=Jabra+Evolve+20+SE+headset" },
+        { cat: "💡", category: "LED LIGHTS", name: "BenQ ScreenBar Halo", desc: "Monitor-mounted ambient backlight that eliminates screen glare and reduces eye fatigue during long sessions.", price: "$65 – $90", amazon: "https://www.amazon.com/s?k=BenQ+ScreenBar+Halo+monitor+light" },
+        { cat: "🖥️", category: "DESK ACCESSORY", name: "SimpleHouseware Desk Organizer", desc: "5-slot file and device organizer with cable management tray. Instant clutter-free desk aesthetic.", price: "$25 – $35", amazon: "https://www.amazon.com/s?k=desk+organizer+with+file+slots+WFH" },
+      ],
+      mid: [
+        { cat: "⌨️", category: "KEYBOARD", name: "Keychron K3 Ultra-Slim", desc: "Low-profile wireless mechanical keyboard, Mac/Windows compatible. Quiet and professional for open offices or Zoom calls.", price: "$80 – $100", amazon: "https://www.amazon.com/s?k=Keychron+K3+Ultra+slim+wireless" },
+        { cat: "🖱️", category: "MOUSE",    name: "Logitech MX Anywhere 3", desc: "Compact MagSpeed wireless mouse works on any surface including glass. Ideal for portability.", price: "$55 – $70", amazon: "https://www.amazon.com/s?k=Logitech+MX+Anywhere+3" },
+        { cat: "🎧", category: "HEADSET",  name: "Jabra Evolve2 55", desc: "Hybrid ANC, Teams-certified, pro-grade microphone. Cuts background noise so you sound studio-clear on every call.", price: "$200 – $260", amazon: "https://www.amazon.com/s?k=Jabra+Evolve2+55+ANC+headset" },
+        { cat: "💡", category: "LED LIGHTS", name: "BenQ ScreenBar Plus", desc: "Asymmetric monitor light with a dial controller. Smart ambient sensor auto-adjusts brightness based on room light.", price: "$110 – $130", amazon: "https://www.amazon.com/s?k=BenQ+ScreenBar+Plus+monitor+lamp" },
+        { cat: "🖥️", category: "DESK ACCESSORY", name: "Ergotron LX Monitor Arm", desc: "Best-in-class single monitor arm with gas spring. Infinite adjustment puts your screen exactly where you need it.", price: "$110 – $130", amazon: "https://www.amazon.com/s?k=Ergotron+LX+monitor+arm" },
+      ],
+      high: [
+        { cat: "⌨️", category: "KEYBOARD", name: "Logitech MX Keys Advanced", desc: "Premium wireless keyboard with backlit keys, perfect key travel, and USB-C charging. The productivity standard.", price: "$100 – $130", amazon: "https://www.amazon.com/s?k=Logitech+MX+Keys+Advanced+wireless" },
+        { cat: "🖱️", category: "MOUSE",    name: "Logitech MX Master 3S", desc: "8K DPI, silent clicks, MagSpeed scroll. The undisputed king of productivity mice.", price: "$100 – $120", amazon: "https://www.amazon.com/s?k=Logitech+MX+Master+3S" },
+        { cat: "🎧", category: "HEADSET",  name: "Bose QuietComfort 45", desc: "Industry-leading ANC with 24-hour battery. Block out everything and focus. Built for full workdays.", price: "$250 – $330", amazon: "https://www.amazon.com/s?k=Bose+QuietComfort+45+headphones+ANC" },
+        { cat: "💡", category: "LED LIGHTS", name: "Elgato Key Light (2-pack)", desc: "Dual 2800-lumen soft panels for professional video calls. Looks great on camera, zero hotspots.", price: "$200 – $250", amazon: "https://www.amazon.com/s?k=Elgato+Key+Light+2+pack" },
+        { cat: "🖥️", category: "DESK ACCESSORY", name: "Twelve South HiRise Pro", desc: "Premium machined aluminum laptop/monitor riser with built-in USB-C hub. Clears cables, raises eye level.", price: "$100 – $130", amazon: "https://www.amazon.com/s?k=Twelve+South+HiRise+Pro+desk+stand" },
+      ],
+    },
+    aesthetic: {
+      low: [
+        { cat: "⌨️", category: "KEYBOARD", name: "Redragon K617 Fizz 60%", desc: "60% layout in pastel/white colorways with RGB. Ultra-compact and extremely photogenic for desk setups.", price: "$35 – $50", amazon: "https://www.amazon.com/s?k=Redragon+K617+Fizz+60+percent+keyboard" },
+        { cat: "🖱️", category: "MOUSE",    name: "Razer Orochi V2 White", desc: "Sleek dual-mode wireless mouse in pearlescent white. Lightweight and looks stunning on any mat.", price: "$50 – $70", amazon: "https://www.amazon.com/s?k=Razer+Orochi+V2+white+wireless+mouse" },
+        { cat: "🎧", category: "HEADSET",  name: "Razer Kraken Kitty V2", desc: "Cat-ear headset with reactive RGB in white/quartz. A crowd-favorite aesthetic headset for any vibe setup.", price: "$60 – $80", amazon: "https://www.amazon.com/s?k=Razer+Kraken+Kitty+V2+white+headset" },
+        { cat: "💡", category: "LED LIGHTS", name: "Govee RGBIC LED Strip", desc: "Color-segmented LED strip that creates gradient effects. Drape behind a monitor for studio-grade ambiance.", price: "$20 – $35", amazon: "https://www.amazon.com/s?k=Govee+RGBIC+LED+strip+lights+gradient" },
+        { cat: "🖥️", category: "DESK ACCESSORY", name: "White Mesh Desk Organizer Set", desc: "Minimalist white mesh pen holder, tray, and file organizer. Cohesive, clean, and perfectly aesthetic.", price: "$20 – $30", amazon: "https://www.amazon.com/s?k=white+mesh+desk+organizer+set" },
+      ],
+      mid: [
+        { cat: "⌨️", category: "KEYBOARD", name: "Akko 3068B Pastel", desc: "75% bluetooth mechanical board in cloud-white/sky blue colorway with double-shot keycaps. A visual masterpiece.", price: "$75 – $95", amazon: "https://www.amazon.com/s?k=Akko+3068B+pastel+keyboard+wireless" },
+        { cat: "🖱️", category: "MOUSE",    name: "Logitech G Pro X Superlight (White)", desc: "Featherweight wireless mouse in all-white. The kind of mouse that looks as good as it performs.", price: "$130 – $160", amazon: "https://www.amazon.com/s?k=Logitech+G+Pro+X+Superlight+white" },
+        { cat: "🎧", category: "HEADSET",  name: "Corsair HS55 Wireless White", desc: "Clean all-white wireless headset with Dolby Audio surround. Subtle, sophisticated, and sounds great.", price: "$80 – $100", amazon: "https://www.amazon.com/s?k=Corsair+HS55+Wireless+white+headset" },
+        { cat: "💡", category: "LED LIGHTS", name: "Govee Neon Rope + Strip Bundle", desc: "Flexible neon rope and sync-reactive strip combo. Create a layered gradient light wall behind your setup.", price: "$50 – $70", amazon: "https://www.amazon.com/s?k=Govee+neon+rope+LED+strip+bundle+desk" },
+        { cat: "🖥️", category: "DESK ACCESSORY", name: "Grovemade Desk Shelf", desc: "Natural walnut wood desk shelf to elevate your monitor. Warm, organic contrast against white peripherals.", price: "$80 – $120", amazon: "https://www.amazon.com/s?k=Grovemade+desk+shelf+walnut+wood" },
+      ],
+      high: [
+        { cat: "⌨️", category: "KEYBOARD", name: "KBDfans Tiger Lite Custom 65%", desc: "Gasket-mounted aluminum 65% with premium thocky sound. The fully-built custom keyboards the enthusiast community loves.", price: "$150 – $180", amazon: "https://www.amazon.com/s?k=KBDfans+Tiger+Lite+65+keyboard" },
+        { cat: "🖱️", category: "MOUSE",    name: "Razer DeathAdder V3 HyperSpeed White", desc: "Ergonomic wireless mouse in white with gold accents. 90-hour battery and 26K DPI optical sensor.", price: "$100 – $130", amazon: "https://www.amazon.com/s?k=Razer+DeathAdder+V3+HyperSpeed+white" },
+        { cat: "🎧", category: "HEADSET",  name: "Audio-Technica ATH-M50x White Ltd.", desc: "Studio-monitor quality in a limited white edition. The go-to for audiophiles who want looks and sound.", price: "$130 – $170", amazon: "https://www.amazon.com/s?k=Audio+Technica+ATH+M50x+white+limited" },
+        { cat: "💡", category: "LED LIGHTS", name: "Nanoleaf Lines Starter Kit", desc: "Modular light lines you arrange in geometric patterns on the wall. Smart, reactive, and genuinely stunning.", price: "$120 – $160", amazon: "https://www.amazon.com/s?k=Nanoleaf+Lines+starter+kit" },
+        { cat: "🖥️", category: "DESK ACCESSORY", name: "Grovemade Wool Felt Desk Pad", desc: "Premium merino wool felt desk pad in natural grey. Luxurious texture that ties together any aesthetic setup.", price: "$80 – $110", amazon: "https://www.amazon.com/s?k=Grovemade+wool+felt+desk+pad" },
+      ],
+    }
+  };
+
+  function getTier(budget) {
+    if (budget <= 400) return 'low';
+    if (budget <= 800) return 'mid';
+    return 'high';
+  }
+
+  // ─── STATE ───────────────────────────────────────────────────────────────────
+  let selectedType = null;
+  let step = 1; // 1 = budget input, 2 = type select, 3 = results
+
+  // ─── DOM REFS ────────────────────────────────────────────────────────────────
+  const budgetInput    = document.getElementById('budgetInput');
+  const buildBtn       = document.getElementById('buildBtn');
+  const chips          = document.querySelectorAll('.chip');
+  const setupTypeSection = document.getElementById('setupTypeSection');
+  const typeCards      = document.querySelectorAll('.type-card');
+  const loader         = document.getElementById('loader');
+  const results        = document.getElementById('results');
+  const productsGrid   = document.getElementById('productsGrid');
+  const totalPriceEl   = document.getElementById('totalPrice');
+  const resetBtn       = document.getElementById('resetBtn');
+
+  // ─── CHIPS ───────────────────────────────────────────────────────────────────
+  chips.forEach(chip => {
+    chip.addEventListener('click', () => {
+      chips.forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      budgetInput.value = chip.dataset.value;
+      if (step === 1) showTypeSelector();
+    });
+  });
+
+  budgetInput.addEventListener('input', () => {
+    chips.forEach(c => c.classList.remove('active'));
+    if (budgetInput.value && step === 1) showTypeSelector();
+  });
+
+  // ─── SHOW TYPE SELECTOR ───────────────────────────────────────────────────
+  function showTypeSelector() {
+    if (step >= 2) return;
+    step = 2;
+    setupTypeSection.style.display = 'block';
+    setupTypeSection.style.animation = 'fadeUp 0.5s ease both';
+  }
+
+  // ─── TYPE CARD SELECT ────────────────────────────────────────────────────────
+  typeCards.forEach(card => {
+    card.addEventListener('click', () => {
+      typeCards.forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      selectedType = card.dataset.type;
+    });
+  });
+
+  // ─── BUILD BUTTON ────────────────────────────────────────────────────────────
+  buildBtn.addEventListener('click', () => {
+    const budget = parseInt(budgetInput.value);
+
+    if (!budget || budget < 50) {
+      budgetInput.focus();
+      budgetInput.style.borderColor = 'var(--accent2)';
+      setTimeout(() => budgetInput.style.borderColor = '', 1500);
+      return;
+    }
+
+    if (!selectedType) {
+      if (step < 2) showTypeSelector();
+      setupTypeSection.style.animation = 'none';
+      setupTypeSection.offsetHeight; // force reflow
+      setupTypeSection.style.animation = 'fadeUp 0.4s ease both';
+      return;
+    }
+
+    buildSetup(budget, selectedType);
+  });
+
+  // ─── BUILD SETUP ─────────────────────────────────────────────────────────────
+  function buildSetup(budget, type) {
+    step = 3;
+    buildBtn.disabled = true;
+    buildBtn.textContent = 'GENERATING...';
+    loader.style.display = 'block';
+    results.style.display = 'none';
+    resetBtn.style.display = 'none';
+    productsGrid.innerHTML = '';
+
+    setTimeout(() => {
+      loader.style.display = 'none';
+      const tier = getTier(budget);
+      const products = SETUPS[type][tier];
+
+      results.style.display = 'block';
+      results.style.animation = 'fadeUp 0.6s ease both';
+
+      // Estimate total
+      const total = estimateTotal(products);
+      totalPriceEl.textContent = total;
+
+      // Render cards with staggered delay
+      products.forEach((p, i) => {
+        const card = createCard(p, i);
+        productsGrid.appendChild(card);
+      });
+
+      resetBtn.style.display = 'block';
+      buildBtn.disabled = false;
+      buildBtn.textContent = 'BUILD MY SETUP';
+
+      results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 2000);
+  }
+
+  function estimateTotal(products) {
+    let min = 0, max = 0;
+    products.forEach(p => {
+      const match = p.price.match(/\$(\d+)\s*–\s*\$(\d+)/);
+      if (match) {
+        min += parseInt(match[1]);
+        max += parseInt(match[2]);
+      }
+    });
+    return `$${min} – $${max}`;
+  }
+
+  function createCard(p, index) {
+    const card = document.createElement('div');
+    card.className = 'product-card';
+    card.style.animationDelay = `${index * 0.1}s`;
+    card.innerHTML = `
+      <div class="card-category"><span class="cat-icon">${p.cat}</span>${p.category}</div>
+      <div class="card-name">${p.name}</div>
+      <div class="card-desc">${p.desc}</div>
+      <div class="card-footer">
+        <div class="price-tag">${p.price}</div>
+        <a href="${p.amazon}" target="_blank" rel="noopener noreferrer" class="amazon-btn">
+          <span class="amazon-icon">🛒</span> VIEW
+        </a>
+      </div>
+    `;
+    return card;
+  }
+
+  // ─── RESET ───────────────────────────────────────────────────────────────────
+  resetBtn.addEventListener('click', () => {
+    step = 1;
+    selectedType = null;
+    budgetInput.value = '';
+    chips.forEach(c => c.classList.remove('active'));
+    typeCards.forEach(c => c.classList.remove('selected'));
+    setupTypeSection.style.display = 'none';
+    results.style.display = 'none';
+    resetBtn.style.display = 'none';
+    productsGrid.innerHTML = '';
+    buildBtn.textContent = 'BUILD MY SETUP';
+    buildBtn.disabled = false;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+</script>
+</body>
+</html>
